@@ -1,143 +1,56 @@
-const API_URL = "https://apiestoque.webapptech.site/api/produtos";
-
 import { Alert } from "react-native";
 
-export const fetchEstoque = async (setRegistros) => {
+const API_BASE_URL = "https://apifarmacia.webapptech.site/api";
+
+// --- Função para LISTAR ---
+export const fetchEstoque = async (setRegistros ) => {
     try {
-        const response = await fetch(API_URL);
+        const response = await fetch(`${API_BASE_URL}/medicamentos`);
+        const responseText = await response.text();
+
         if (!response.ok) {
-            throw new Error("Erro ao buscar o Estoque");
+            let errorData;
+            try { errorData = JSON.parse(responseText); } catch (e) {
+                console.error("A resposta da API (fetch) não é um JSON válido:", responseText);
+                throw new Error(`Erro de comunicação. Status: ${response.status}`);
+            }
+            if (errorData.message === "Nenhum medicamento encontrado.") {
+                setRegistros([]);
+                return;
+            } else {
+                throw new Error(errorData.message || 'Erro desconhecido');
+            }
         }
-        const data = await response.json();
-        console.log("Estoques recebidos da API:", data);
-        setRegistros(data.data);
+        const data = JSON.parse(responseText);
+        setRegistros(data.data || data);
     } catch (error) {
-        console.error("Erro ao buscar o Estoque:", error);
+        console.error("Erro final em fetchEstoque:", error.message);
+        Alert.alert("Erro de Conexão", "Não foi possível buscar os dados do servidor.");
+    }
+};
+
+// --- Função para CRIAR ---
+export const createProduct = async (productData) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/remedio`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(productData),
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error("Resposta de erro da API (create):", errorText);
+            throw new Error(`Erro ao cadastrar. Status: ${response.status}`);
+        }
+        
+        Alert.alert("Sucesso!", "Cadastro realizado com sucesso!");
+        return await response.json();
+    } catch (error) {
+        console.error("Erro em createProduct:", error.message);
+        Alert.alert("Erro ao Cadastrar", "Ocorreu uma falha ao tentar cadastrar o produto.");
         throw error;
     }
 };
 
-export const createProduct = async (product) => {
-    try {
-        const response = await fetch(API_URL, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(product),
-        });
-
-        // Verifica se a API retornou status 204 (sem conteúdo)
-        if (response.status === 204) {
-            Alert.alert("Sucesso!", "Cadastro realizado com sucesso!");
-            return {};
-        }
-
-        // Caso a API retorne conteúdo, tentamos converter para JSON
-        const textResponse = await response.text();
-        console.log("Resposta bruta da API:", textResponse);
-
-        let responseData;
-        try {
-            responseData = JSON.parse(textResponse);
-        } catch (error) {
-            console.warn("A resposta não é um JSON válido.");
-            responseData = null;
-        }
-
-        if (!response.ok || !responseData) {
-            throw new Error(responseData?.message || "Erro desconhecido na API");
-        }
-
-        return responseData;
-    } catch (error) {
-        console.error("Erro ao cadastrar o Estoque:", error.message);
-        Alert.alert("Erro ao cadastrar", `Detalhes: ${error.message}`);
-        return null;
-    }
-};
-
-export const deleteProduct = async (productId, setRegistros) => {
-    try {
-        const response = await fetch(
-            `${API_URL}/${productId}`,
-            {
-                method: "DELETE",
-            }
-        );
-
-        // Verifica se a resposta foi bem-sucedida
-        if (response.ok) {
-            const responseData = await response.json();
-
-            if (responseData.success) {
-                Alert.alert("Sucesso!", responseData.message);
-                // Atualiza a lista localmente
-                setRegistros((prevRegistros) => {
-                    const novaLista = prevRegistros.filter(
-                        (Estoques) => Estoques.codigo !== productId
-                    );
-                    console.log("Nova lista de Estoques:", novaLista);
-                    return novaLista;
-                });
-            } else {
-                Alert.alert("Erro", responseData.message);
-            }
-        } else {
-            // Caso a resposta não seja ok, tenta processar a mensagem de erro
-            const textResponse = await response.text();
-            let responseData = null;
-
-            try {
-                responseData = JSON.parse(textResponse);
-            } catch (error) {
-                console.warn("A resposta não é um JSON válido.");
-            }
-
-            throw new Error(
-                responseData?.message || "Erro desconhecido ao excluir o Estoque"
-            );
-        }
-    } catch (error) {
-        console.error("Erro ao excluir Estoque:", error.message);
-        Alert.alert("Erro ao excluir", `Detalhes: ${error.message}`);
-    }
-};
-
-export const updateProduct = async (productId, updatedData, navigation) => {
-    try {
-        const response = await fetch(
-            `${API_URL}/${productId}`,
-            {
-                method: "PUT",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(updatedData),
-            }
-        );
-
-        console.log("Dados enviados:", updatedData);
-
-        if (response.status === 200) {
-            Alert.alert("Sucesso!", "Estoque atualizado com sucesso!");
-            navigation.navigate("Home");
-        } else {
-            const textResponse = await response.text();
-            let responseData;
-            try {
-                responseData = JSON.parse(textResponse);
-            } catch (error) {
-                console.warn("A resposta não é um JSON válido.");
-                responseData = null;
-            }
-
-            throw new Error(
-                responseData?.message || "Erro desconhecido ao atualizar o Estoque"
-            );
-        }
-    } catch (error) {
-        console.error("Erro ao atualizar o Estoque:", error.message);
-        Alert.alert("Erro ao atualizar", `Detalhes: ${error.message}`);
-    }
-};
+// Adicione aqui as outras funções (delete, update) se precisar

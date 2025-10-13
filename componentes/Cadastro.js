@@ -39,7 +39,7 @@ export default function Cadastro({ navigation }) {
       <TextInput placeholder="Produto" value={nome} onChangeText={setNome} />
       <TextInput placeholder="Marca" value={marca} onChangeText={setMarca} />
       <TextInput placeholder="Preco" value={preco} onChangeText={setPreco} />
-      <TextInput placeholder="Estoque" value={estoque} onChangeText={setPreco} />
+      <TextInput placeholder="Estoque" value={estoque} onChangeText={setEstoque} />
       <TextInput placeholder="Utilidade" value={utilidade} onChangeText={setUtilidade} />
       <Button title="Cadastrar" onPress={handleSubmit} />
     </View>
